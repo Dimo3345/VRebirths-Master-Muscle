@@ -1,0 +1,148 @@
+local Players = game:GetService("Players")
+local localPlayer = Players.LocalPlayer
+
+local function getDisplayName(player)
+    local ok, result = pcall(function()
+        local char = player.Character
+        if char then
+            local humanoid = char:FindFirstChildOfClass("Humanoid")
+            if humanoid and humanoid.DisplayName ~= "" then
+                return humanoid.DisplayName
+            end
+        end
+        return player.DisplayName
+    end)
+    return ok and result or player.Name
+end
+
+local function getRebirths(player)
+    local ok, result = pcall(function()
+        local leaderstats = player:FindFirstChild("leaderstats")
+        if leaderstats then
+            local rebirths = leaderstats:FindFirstChild("Rebirths")
+            if rebirths then return rebirths.Value end
+        end
+        return 0
+    end)
+    return ok and result or 0
+end
+
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "RebirthList"
+screenGui.ResetOnSpawn = false
+screenGui.Parent = localPlayer.PlayerGui
+
+local mainFrame = Instance.new("Frame")
+mainFrame.Size = UDim2.new(0, 220, 0, 300)
+mainFrame.Position = UDim2.new(0, 20, 0.5, -150)
+mainFrame.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+mainFrame.BackgroundTransparency = 0.2
+mainFrame.BorderSizePixel = 0
+mainFrame.Active = true
+mainFrame.Draggable = true
+mainFrame.Parent = screenGui
+
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 8)
+corner.Parent = mainFrame
+
+local titleBar = Instance.new("Frame")
+titleBar.Size = UDim2.new(1, 0, 0, 30)
+titleBar.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+titleBar.BorderSizePixel = 0
+titleBar.Parent = mainFrame
+
+local titleCorner = Instance.new("UICorner")
+titleCorner.CornerRadius = UDim.new(0, 8)
+titleCorner.Parent = titleBar
+
+local titleLabel = Instance.new("TextLabel")
+titleLabel.Size = UDim2.new(1, -40, 1, 0)
+titleLabel.Position = UDim2.new(0, 8, 0, 0)
+titleLabel.BackgroundTransparency = 1
+titleLabel.Text = "Player — Rebirths"
+titleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+titleLabel.TextSize = 14
+titleLabel.Font = Enum.Font.GothamBold
+titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+titleLabel.Parent = titleBar
+
+local toggleBtn = Instance.new("TextButton")
+toggleBtn.Size = UDim2.new(0, 30, 0, 30)
+toggleBtn.Position = UDim2.new(1, -35, 0, 0)
+toggleBtn.BackgroundTransparency = 1
+toggleBtn.Text = "—"
+toggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+toggleBtn.TextSize = 16
+toggleBtn.Font = Enum.Font.GothamBold
+toggleBtn.Parent = titleBar
+
+local contentFrame = Instance.new("Frame")
+contentFrame.Size = UDim2.new(1, 0, 1, -30)
+contentFrame.Position = UDim2.new(0, 0, 0, 30)
+contentFrame.BackgroundTransparency = 1
+contentFrame.Parent = mainFrame
+
+local scrollFrame = Instance.new("ScrollingFrame")
+scrollFrame.Size = UDim2.new(1, -8, 1, -8)
+scrollFrame.Position = UDim2.new(0, 4, 0, 4)
+scrollFrame.BackgroundTransparency = 1
+scrollFrame.ScrollBarThickness = 4
+scrollFrame.ScrollBarImageColor3 = Color3.fromRGB(150, 150, 150)
+scrollFrame.BorderSizePixel = 0
+scrollFrame.Parent = contentFrame
+
+local listLayout = Instance.new("UIListLayout")
+listLayout.SortOrder = Enum.SortOrder.Name
+listLayout.Padding = UDim.new(0, 4)
+listLayout.Parent = scrollFrame
+
+local collapsed = false
+toggleBtn.MouseButton1Click:Connect(function()
+    collapsed = not collapsed
+    contentFrame.Visible = not collapsed
+    mainFrame.Size = collapsed and UDim2.new(0, 220, 0, 30) or UDim2.new(0, 220, 0, 300)
+    toggleBtn.Text = collapsed and "+" or "—"
+end)
+
+local function updateList()
+    for _, child in pairs(scrollFrame:GetChildren()) do
+        if child:IsA("Frame") then child:Destroy() end
+    end
+
+    for _, player in pairs(Players:GetPlayers()) do
+        local displayName = getDisplayName(player)
+        local rebirths = getRebirths(player)
+
+        local row = Instance.new("Frame")
+        row.Name = player.Name
+        row.Size = UDim2.new(1, 0, 0, 28)
+        row.BackgroundColor3 = Color3.fromRGB(65, 65, 65)
+        row.BackgroundTransparency = 0.3
+        row.BorderSizePixel = 0
+        row.Parent = scrollFrame
+
+        local rowCorner = Instance.new("UICorner")
+        rowCorner.CornerRadius = UDim.new(0, 5)
+        rowCorner.Parent = row
+
+        local label = Instance.new("TextLabel")
+        label.Size = UDim2.new(1, -8, 1, 0)
+        label.Position = UDim2.new(0, 8, 0, 0)
+        label.BackgroundTransparency = 1
+        label.Text = displayName .. "  —  " .. tostring(rebirths)
+        label.TextColor3 = Color3.fromRGB(255, 255, 255)
+        label.TextSize = 13
+        label.Font = Enum.Font.Gotham
+        label.TextXAlignment = Enum.TextXAlignment.Left
+        label.TextTruncate = Enum.TextTruncate.AtEnd
+        label.Parent = row
+    end
+
+    scrollFrame.CanvasSize = UDim2.new(0, 0, 0, listLayout.AbsoluteContentSize.Y + 8)
+end
+
+updateList()
+while task.wait(3) do
+    updateList()
+end
